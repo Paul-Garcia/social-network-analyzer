@@ -1,0 +1,241 @@
+#!/usr/bin/python3
+import argparse
+import os
+from colorama import init, Fore, Back, Style
+from tabulate import tabulate
+import numpy as np
+import matplotlib.pyplot as plt
+import networkx as nx
+import math
+
+names = []
+targets = []
+
+def read_friendships(file_name):
+    friendships = {}
+    try:
+        if os.path.getsize(file_name) == 0: exit(84)
+        with open(file_name, 'r') as file:
+            for line in file:
+                line = line.strip()
+                parts = line.split(' is friends with ')
+                if parts[0] not in names:
+                    names.append(parts[0])
+                if parts[1] not in names:
+                    names.append(parts[1])
+                person1, person2 = parts[0], parts[1]
+                friendships.setdefault(person1, []).append(person2)
+                friendships.setdefault(person2, []).append(person1)
+        return friendships
+    except FileNotFoundError:
+        print(f"The file '{file_name}' does not exist.")
+        exit(84)
+
+def read_conspiracies(file_name):
+    conspiracies = {}
+    try:
+        if os.path.getsize(file_name) == 0: exit(84)
+        with open(file_name, 'r') as file:
+            for line in file:
+                line = line.strip()
+                parts = line.split(' is plotting against ')
+                if parts[0] in names and parts[1] in names:
+                    conspiracies.setdefault(parts[0], []).append(parts[1])
+                else: exit(84)
+        return conspiracies
+    except FileNotFoundError:
+        print(f"The file '{file_name}' does not exist.")
+        exit(84)
+
+def degree_of_separation(friendships, person1, person2):
+    visited = []
+    queue = [(person1, 0)]
+    while queue:
+        person, degree = queue.pop(0)
+        visited.append(person)
+        if person == person2:
+            return degree
+        for friend in friendships.get(person, []):
+            if friend not in visited:
+                queue.append((friend, degree + 1))
+    return -1
+
+def print_matrix(sorted_names, friendships, n):
+    matrix = [[0] * (len(sorted_names) + 1) for _ in range(len(sorted_names))]
+    for i, person in enumerate(sorted_names):
+        matrix[i][0] = person[:5] + "..."
+    for i, person1 in enumerate(sorted_names):
+        for j, person2 in enumerate(sorted_names):
+            degree = degree_of_separation(friendships, person1, person2)
+            if degree > n:
+                degree = 0
+            matrix[i][j+1] = degree
+    headers = [""] + [f"{name[:5]}..." for name in sorted_names]
+    colored_matrix = []
+    for row in matrix:
+        colored_row = []
+        for idx, val in enumerate(row):
+            if isinstance(val, int):
+                if val == 0:
+                    colored_row.append(Fore.RED + str(val))
+                elif 0 < val <= math.ceil(int(n)/2):
+                    colored_row.append(Fore.GREEN + str(val))
+                else:
+                    colored_row.append(Fore.YELLOW + str(val))
+            else:
+                colored_row.append(Fore.CYAN + str(val))
+        colored_matrix.append(colored_row)
+    print(tabulate(colored_matrix, headers, tablefmt="pretty"))
+
+def cersei_traitors(sorted_names, sorted_conspiracies, conspiracies):
+    for person in sorted_names:
+        if person in sorted_conspiracies:
+            for target in conspiracies[person]:
+                if target not in targets and target == "Cersei Lannister":
+                    targets.append(person)
+
+def recursive_find(str, sorted_names, conspiracies, person, len, n, target_to_kill):
+    if len > 100:
+        return None
+    if person in conspiracies:
+        for target in conspiracies[person]:
+            new_str = str + "," + target
+            if target == target_to_kill:
+                return new_str
+            result = recursive_find(new_str, sorted_names, conspiracies, target, len + 1, n, target_to_kill)
+            if result:
+                return result
+        return None
+    return None
+
+def custom_sort(sublist):
+    if sublist[1] is None:
+        return float('inf')
+    else:
+        return len(sublist[1])
+
+def print_Conspiracies(all_Conspiracies):
+    dead_queen = False
+    results = []
+    for cons in all_Conspiracies:
+        pair_and_not_none = [lst for lst in cons[1] if lst is not None and len(lst) % 2 == 0]
+        if not pair_and_not_none:
+            results.append([cons[0], None])
+        else:
+            temp_smallest = min(pair_and_not_none, key=len)
+            results.append([cons[0], " -> ".join(temp_smallest)])
+    for consp in results:
+        if consp[1] is None:
+            dead_queen = True
+            print(Fore.RED + "No conspiracy possible against " + consp[0])
+        else:
+            print(Fore.GREEN + consp[1])
+    print(Fore.CYAN + "\nResult:")
+    if dead_queen:
+        print(Fore.RED + "There is only one way out: treason !")
+    else:
+        print(Fore.GREEN + "The Crown is safe !")
+
+def find_highest_and_lowest_degrees(sorted_names, friendships, person1):
+    highest_degree = 0
+    lowest_degree = float('inf')
+    for j, person2 in enumerate(sorted_names):
+        degree = degree_of_separation(friendships, person1, person2)
+        if degree > highest_degree:
+            highest_degree = degree
+        if 0 < degree < lowest_degree:
+            lowest_degree = degree
+    return highest_degree, lowest_degree
+
+def find_highest_and_lowest_person(sorted_names, friendships, highest_degree, lowest_degree, person1):
+    highest_person = []
+    lowest_person = []
+    for person2 in sorted_names:
+        degree = degree_of_separation(friendships, person1, person2)
+        if degree == highest_degree:
+            highest_person.append(person2)
+        if degree == lowest_degree:
+            lowest_person.append(person2)
+    return highest_person, lowest_person
+
+def friendships_to_graph(friendships):
+    G = nx.DiGraph()
+    for person, friends in friendships.items():
+        for friend in friends:
+            G.add_edge(person, friend)
+    pos = nx.spring_layout(G)
+    nx.draw(G, pos, with_labels=True, arrows=True)
+    plt.show()
+
+def generate_link(name):
+    return f"\033]8;;https://fr.wikipedia.org/wiki/{name}\033\\{name}\033]8;;\033\\"
+
+def main():
+    parser = argparse.ArgumentParser(description='Game of Graphs')
+    parser.add_argument('--links', nargs=3, metavar=('fr', 'p1', 'p2'), help='Degree of separation between two people')
+    parser.add_argument('--plots', nargs=3, metavar=('fr', 'cr', 'n'), help='Analyze relationships and conspiracies')
+    parser.add_argument('--graph', action='store_true', help='Draw the graph')
+    try:
+        args = parser.parse_args()
+    except:
+        exit(84)
+
+    if args.links:
+        friendships = read_friendships(args.links[0])
+        if args.graph:
+            friendships_to_graph(friendships)
+        person1, person2 = args.links[1], args.links[2]
+        degree = degree_of_separation(friendships, person1, person2)
+        highest_degree, lowest_degree = find_highest_and_lowest_degrees(names, friendships, person1)
+        highest_person, lowest_person = find_highest_and_lowest_person(names, friendships, highest_degree, lowest_degree, person1)
+        if degree == 0:
+            print(Fore.RED + f'Degree of separation between {person1} and {person2}: {degree}')
+        elif 0 < math.ceil(int(highest_degree)/2):
+            print(Fore.GREEN + f'Degree of separation between {person1} and {person2}: {degree}')
+        else:
+            print(Fore.YELLOW + f'Degree of separation between {person1} and {person2}: {degree}')
+        print(Fore.CYAN + f"Highest degree of separation between {person1} and {highest_person}: {highest_degree}")
+        print(Fore.CYAN + f"Lowest degree of separation between {person1} and {lowest_person}: {lowest_degree}")
+        exit(0)
+
+    if args.plots:
+        friendships = read_friendships(args.plots[0])
+        if args.graph:
+            friendships_to_graph(friendships)
+        conspiracies = read_conspiracies(args.plots[1])
+        try:
+            n = int(args.plots[2])
+            if n < 1: exit(84)
+        except ValueError:
+            exit(84)
+
+        print(Fore.CYAN + "Names:")
+        sorted_names = sorted(names)
+        for name in sorted_names:
+            clickable_name = generate_link(name)
+            print(clickable_name)
+        sorted_conspiracies = sorted(conspiracies)
+
+        print(Fore.CYAN + "\nRelationships:")
+        print_matrix(sorted_names, friendships, n)
+
+        print(Fore.CYAN + "\nConspiracies:")
+        cersei_traitors(sorted_names, sorted_conspiracies, conspiracies)
+        list_of_all = []
+        for big_targets in targets:
+            temp_list = []
+            for person in conspiracies:
+                if person != big_targets and degree_of_separation(friendships, person, "Cersei Lannister") <= n:
+                    test = recursive_find(person, sorted_names, conspiracies, person, 0, n, big_targets)
+                    if test is not None:
+                        temp_list.append(test.split(","))
+                    else:
+                        temp_list.append(test)        
+            list_of_all.append([big_targets,temp_list])
+        print_Conspiracies(list_of_all)
+        exit(0)
+
+    else: exit(84)
+
+if __name__ == "__main__":
+    main()

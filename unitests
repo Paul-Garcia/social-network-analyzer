@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+import unittest
+import subprocess
+
+class TestProgram(unittest.TestCase):
+    def test_program_with_no_arguments(self):
+        result = subprocess.run(['./game_of_graphs'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 84)
+        print("No_arguments : OK")
+    
+    def test_program_with_incomplete_arguments_links(self):
+        result = subprocess.run(['./game_of_graphs', '--links', './test_files/friends_example'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(result.returncode, 84)
+        print("Incomplete_arguments_links : OK")
+
+    def test_program_with_incomplete_arguments_plots(self):
+        result = subprocess.run(['./game_of_graphs', '--plots', './test_files/friends_example'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual(result.returncode, 84)
+        print("Incomplete_arguments_plots : OK")
+
+    def test_program_with_wrong_n(self):
+        result = subprocess.run(['./game_of_graphs', '--plots', './test_files/friends_example', './test_files/wrong_plots_example', 'a'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 84)
+        print("Wrong_n : OK")
+
+    def test_program_with_negative_n(self):
+        result = subprocess.run(['./game_of_graphs', '--plots', './test_files/friends_example', './test_files/wrong_plots_example', '-8'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 84)
+        print("Negative_n : OK")
+
+    def test_program_with_invalid_file(self):
+        result = subprocess.run(['./game_of_graphs', '--plots', 'ezvuhaoivzpvj', './test_files/plots_example', '3'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 84)
+        print("Invalid_file : OK")
+
+    def test_program_with_incorrect_links(self):
+        result = subprocess.run(['./game_of_graphs', '--links', './test_files/friends_example', 'Guy Tard', 'Frederic Ard'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn(b'Degree of separation between Guy Tard and Frederic Ard: -1', result.stdout)
+        print("Incorrect_links : OK")
+
+    def test_program_with_unknown_plot(self):
+        result = subprocess.run(['./game_of_graphs', '--plots', './test_files/friends_example', './test_files/wrong_plots_example', '3'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 84)
+        print("Unknown_plot : OK")
+
+    def test_program_with_correct_links(self):
+        result = subprocess.run(['./game_of_graphs', '--links', './test_files/friends_example', 'Samwell Tarly', 'Cersei Lannister'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn(b'Degree of separation between Samwell Tarly and Cersei Lannister: 2', result.stdout)
+        print("Correct_links : OK")
+
+    def test_program_with_plots_3(self):
+        result = subprocess.run(['./game_of_graphs', '--plots', './test_files/friends_example', './test_files/plots_example', '3'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 0)
+        with open('./test_files/test_plots_3', 'r') as file:
+            expected_output = file.read()
+        self.assertEqual(expected_output.strip(), result.stdout.decode('utf-8').strip())
+        print("Plots_3 : OK")
+    
+    def test_program_with_plots_2(self):
+        result = subprocess.run(['./game_of_graphs', '--plots', './test_files/friends_example', './test_files/plots_example', '2'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 0)
+        with open('./test_files/test_plots_2', 'r') as file:
+            expected_output = file.read()
+        self.assertEqual(expected_output.strip(), result.stdout.decode('utf-8').strip())
+        print("Plots_2 : OK")
+    
+    def test_program_with_plots_1(self):
+        result = subprocess.run(['./game_of_graphs', '--plots', './test_files/friends_example', './test_files/plots_example', '1'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 0)
+        with open('./test_files/test_plots_1', 'r') as file:
+            expected_output = file.read()
+        self.assertEqual(expected_output.strip(), result.stdout.decode('utf-8').strip())
+        print("Plots_1 : OK")
+
+    def test_program_with_no_conspiracies(self):
+        result = subprocess.run(['./game_of_graphs', '--plots', './test_files/friends_example', './test_files/plots_example_empty', '1'], stdout=subprocess.PIPE)
+        self.assertEqual(result.returncode, 0)
+        with open('./test_files/test_plots_4', 'r') as file:
+            expected_output = file.read()
+        self.assertEqual(expected_output.strip(), result.stdout.decode('utf-8').strip())
+        print("Plots_4 : OK")
+
+
+if __name__ == '__main__':
+    suite = unittest.TestSuite()
+    suite.addTest(TestProgram('test_program_with_no_arguments'))
+    suite.addTest(TestProgram('test_program_with_incomplete_arguments_links'))
+    suite.addTest(TestProgram('test_program_with_incomplete_arguments_plots'))
+    suite.addTest(TestProgram('test_program_with_wrong_n'))
+    suite.addTest(TestProgram('test_program_with_negative_n'))
+    suite.addTest(TestProgram('test_program_with_invalid_file'))
+    suite.addTest(TestProgram('test_program_with_incorrect_links'))
+    suite.addTest(TestProgram('test_program_with_unknown_plot'))
+    suite.addTest(TestProgram('test_program_with_correct_links'))
+    suite.addTest(TestProgram('test_program_with_plots_3'))
+    suite.addTest(TestProgram('test_program_with_plots_2'))
+    suite.addTest(TestProgram('test_program_with_plots_1'))
+    suite.addTest(TestProgram('test_program_with_no_conspiracies'))
+
+    runner = unittest.TextTestRunner(verbosity=0, failfast=True)
+    runner.run(suite)

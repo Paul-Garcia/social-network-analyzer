@@ -1,0 +1,41 @@
+Names:
+Cersei Lannister
+Daenerys Targaryen
+Jeor Mormont
+Jon Snow
+Jorah Mormont
+Lynce Hightower
+Maester Aemon
+Missandei
+Samwell Tarly
+Sansa Stark
+The Mountain
+Theon Greyjoy
+Tyrion Lannister
+Tywin Lannister
+Vere
+
+Relationships:
+0 2 2 2 1 2 2 0 2 1 1 0 1 1 0
+2 0 2 0 1 2 0 1 0 0 0 0 0 0 0
+2 2 0 0 1 2 0 0 0 0 0 0 0 0 0
+2 0 0 0 0 0 2 0 1 1 0 1 0 0 2
+1 1 1 0 0 1 0 2 0 2 2 0 2 2 0
+2 2 2 0 1 0 0 0 0 0 0 0 0 0 0
+2 0 0 2 0 0 0 0 1 2 0 0 0 1 2
+0 1 0 0 2 0 0 0 0 0 0 0 0 0 0
+2 0 0 1 0 0 1 0 0 1 0 2 0 2 1
+1 0 0 1 2 0 2 0 1 0 2 2 2 2 2
+1 0 0 0 2 0 0 0 0 2 0 0 2 2 0
+0 0 0 1 0 0 0 0 2 2 0 0 0 0 0
+1 0 0 0 2 0 0 0 0 2 2 0 0 2 0
+1 0 0 0 2 0 1 0 2 2 2 0 2 0 0
+0 0 0 2 0 0 2 0 1 2 0 0 0 0 0
+
+Conspiracies:
+Jon Snow -> Tywin Lannister
+Tywin Lannister -> Daenerys Targaryen
+The Mountain -> Jon Snow -> Theon Greyjoy -> Sansa Stark
+
+Result:
+The Crown is safe !
